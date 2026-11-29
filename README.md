@@ -16,7 +16,7 @@ The goal is to show a 24-bit photo with only K colors (for example 256) while ke
 | A | Read the image, 15-bit pre-quantization and color histogram | Done |
 | B | Median cut palette selection | Done |
 | C | Map every pixel to its nearest palette color | In progress (a temporary stand-in is used until then) |
-| D | Floyd–Steinberg dithering | In progress |
+| D | Floyd–Steinberg dithering | Done |
 | E | Experiments, quality metrics, comparison with Pillow | In progress |
 
 ```
@@ -42,6 +42,7 @@ image -> [Task 1] pixels (N, 3) -> [Task 2] colors (M, 3) + counts (M,)
 | `INF605_Group1_Median_Cut.ipynb` | Main notebook: all tasks in one place, plus the integration tests, the effect of K and the step-by-step view of median cut in RGB space | All members |
 | `gorev1.py` | Task 1: `load_rgb_image`, `flatten_pixels` | Gizem Bayram |
 | `task2_quantization.py`, `test_task2.py` | Task 2: `quantize_and_histogram`, `to_8bit` | Salih Enes Akdere |
+| `dithering.py`, `test_dithering.py` | Phase D: `floyd_steinberg`, error diffusion dithering (7/16, 3/16, 5/16, 1/16) with tests | Salih Enes Akdere |
 | `INF605_Task3.ipynb` | Task 3: `bounding_box`, `axis_ranges`, `find_split_axis`, with tests and a 3D plot | Ceren Tayran |
 | `task4_split.py`, `test_task4.py` | Task 4: `split_box` | Elif Hilal Kırer |
 | `task5_orchestration.py`, `test_task5.py` | Task 5: `run_median_cut` | Fatma Hepsen Çakır |
@@ -61,6 +62,7 @@ The tests of the single tasks can also be run on their own from this folder:
 
 ```bash
 python test_task2.py
+python test_dithering.py
 python test_task4.py
 python test_task5.py
 ```
