@@ -47,7 +47,7 @@ image -> [Task 1] pixels (N, 3) -> [Task 2] colors (M, 3) + counts (M,)
 | `task4_split.py`, `test_task4.py` | Task 4: `split_box` | Elif Hilal Kırer |
 | `task5_orchestration.py`, `test_task5.py` | Task 5: `run_median_cut` | Fatma Hepsen Çakır |
 | `integration_test.py` | First check that Tasks 1 and 2 work together | Salih Enes Akdere |
-| `mapping.py`, `test_mapping.py` | Gizem Bayram | Phase C: nearest color mapping (map_to_palette) |
+| `mapping.py`, `test_mapping.py` | Phase C: nearest color mapping (map_to_palette) | Gizem Bayram |
 | `kodim23.png` | Test image (see below) | |
 
 ## How to run
