@@ -34,7 +34,7 @@ def floyd_steinberg(image, palette):
 
     for y in range(h):
         for x in range(w):
-            old = work[y, x]
+            old = np.clip(work[y, x], 0, 255)   # keep the value inside 0-255
             k = nearest_palette_index(old, palette)
             indices[y, x] = k
             error = old - palette[k]          # what we lost at this pixel
