@@ -2,7 +2,7 @@ from pathlib import Path
 from gorev1 import load_rgb_image, flatten_pixels
 from task2_quantization import quantize_and_histogram
 
-matris = load_rgb_image(Path("test.jpg"))     # klasöre bir fotoğraf koy
+matris = load_rgb_image(Path("kodim23.png"))     # klasöre bir fotoğraf koy
 pixels = flatten_pixels(matris)
 colors, counts = quantize_and_histogram(pixels)
 
