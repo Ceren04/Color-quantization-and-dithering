@@ -60,7 +60,7 @@ pip install -r requirements.txt
 jupyter notebook INF605_Group1_Median_Cut.ipynb
 ```
 
-In Jupyter, choose **Kernel → Restart Kernel and Run All Cells**. The notebook runs from top to bottom in less than a minute; most of the time is spent in the pixel-by-pixel dithering loop.
+In Jupyter, choose **Kernel → Restart Kernel and Run All Cells**. The notebook runs from top to bottom in about two minutes; most of the time is spent in the pixel-by-pixel dithering loop, mainly in the image size experiment.
 
 The tests of the single tasks can also be run on their own from this folder:
 
