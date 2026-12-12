@@ -54,14 +54,12 @@ image -> [Task 1] pixels (N, 3) -> [Task 2] colors (M, 3) + counts (M,)
 | `own_castle.png`, `own_city_night.png` | Our own test photos (see below) | Elif Hilal Kırer |
 
 ## How to run
-
 ```bash
 pip install -r requirements.txt
 jupyter notebook INF605_Group1_Median_Cut.ipynb
 ```
 
 In Jupyter, choose **Kernel → Restart Kernel and Run All Cells**. The notebook runs from top to bottom in about two minutes; most of the time is spent in the pixel-by-pixel dithering loop, mainly in the image size experiment.
-
 The tests of the single tasks can also be run on their own from this folder:
 
 ```bash
@@ -83,3 +81,9 @@ The smooth "color surface" image used to reproduce the paper's Fig. 14 to 17 is 
 ## Library use
 
 The method is written by us. Libraries provide only general tools: NumPy for arrays, Pillow for reading images, Matplotlib for plots and for the HSV to RGB conversion of the synthetic test image, and Python's `time` and `tracemalloc` modules for measuring time and memory. Library versions of color quantization, such as Pillow's `Image.quantize`, are used only to compare results.
+
+## References
+- Heckbert, P. (1982). *Color Image Quantization for Frame Buffer Display*. Computer Graphics, 16(3), 297–307 (SIGGRAPH '82).
+- Floyd, R. W., & Steinberg, L. (1976). *An Adaptive Algorithm for Spatial Grayscale*.
+- Kodak Lossless True Color Image Suite (`kodim23.png`).
+- Python libraries used in the project: NumPy, Pillow, Matplotlib.
