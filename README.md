@@ -37,21 +37,16 @@ image -> [Task 1] pixels (N, 3) -> [Task 2] colors (M, 3) + counts (M,)
 
 ## Repository
 
-| File | Content | Author |
-|---|---|---|
-| `INF605_Group1_Median_Cut.ipynb` | Main notebook: all tasks in one place, plus the integration tests, the effect of K, the step-by-step view of median cut in RGB space, the Pillow comparison, the effect of image size on time and memory, the reproduced paper figures and the experiments on our own photos | All members |
-| `gorev1.py` | Task 1: `load_rgb_image`, `flatten_pixels` | Gizem Bayram |
-| `task2_quantization.py`, `test_task2.py` | Task 2: `quantize_and_histogram`, `to_8bit` | Salih Enes Akdere |
-| `dithering.py`, `test_dithering.py` | Phase D: `floyd_steinberg`, error diffusion dithering (7/16, 3/16, 5/16, 1/16) with tests | Salih Enes Akdere |
-| `INF605_Task3.ipynb` | Task 3: `bounding_box`, `axis_ranges`, `find_split_axis`, with tests and a 3D plot | Ceren Tayran |
-| `task4_split.py`, `test_task4.py` | Task 4: `split_box` | Elif Hilal Kırer |
-| `task5_orchestration.py`, `test_task5.py` | Task 5: `run_median_cut` | Fatma Hepsen Çakır |
-| `integration_test.py` | First check that Tasks 1 and 2 work together | Salih Enes Akdere |
-| `mapping.py`, `test_mapping.py` | Phase C: nearest color mapping (map_to_palette) | Gizem Bayram |
-| `metrics.py` | `compute_mse`, `compute_psnr`, `count_unique_colors`, `measure_step` | Fatma Hepsen Çakır |
-| `pipeline.py` | Runs the whole pipeline from the command line and saves the results | Fatma Hepsen Çakır |
-| `kodim23.png` | Test image (see below) | |
-| `own_castle.png`, `own_city_night.png` | Our own test photos (see below) | Elif Hilal Kırer |
+The `main` branch holds only what is needed to run and check the project:
+
+| File | Content |
+|---|---|
+| `INF605_Group1_Median_Cut.ipynb` | The whole project in one notebook: Tasks 1–5 (median cut), nearest color mapping (Phase C), quality metrics, Floyd–Steinberg dithering (Phase D), the end-to-end pipeline, all tests, the effect of K, the step-by-step view of median cut in RGB space, the reproduced paper figures, the experiments on our own photos, the Pillow comparison and the effect of image size on time and memory. No project files are imported; every function is defined in the notebook. |
+| `requirements.txt` | Python packages needed to run the notebook |
+| `kodim23.png` | Test image (see below) |
+| `own_castle.png`, `own_city_night.png` | Our own test photos (see below) |
+
+The separate scripts and notebooks each member wrote while developing their part (for example `gorev1.py`, `task2_quantization.py`, `INF605_Task3.ipynb`, `mapping.py`, `dithering.py`, `metrics.py`, `pipeline.py` and the `test_*.py` files) are kept on the [`archive`](../../tree/archive) branch. Their code is included in the notebook.
 
 ## How to run
 ```bash
@@ -60,15 +55,6 @@ jupyter notebook INF605_Group1_Median_Cut.ipynb
 ```
 
 In Jupyter, choose **Kernel → Restart Kernel and Run All Cells**. The notebook runs from top to bottom in about two minutes; most of the time is spent in the pixel-by-pixel dithering loop, mainly in the image size experiment.
-The tests of the single tasks can also be run on their own from this folder:
-
-```bash
-python test_task2.py
-python test_dithering.py
-python test_mapping.py
-python test_task4.py
-python test_task5.py
-```
 
 ## Test image
 
