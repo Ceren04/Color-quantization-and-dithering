@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Median Cut Demo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  img { max-width: 100%; }
+  [hidden] { display: none !important; }
+
+  /* Layout: one simple column, controls on top, two images side by side below. */
+  :root {
+    --bg: #fafaf8;
+    --panel: #ffffff;
+    --fg: #222222;
+    --muted: #666660;
+    --line: #d9d9d4;
+    --accent: #2f6b45;
+    --accent-fg: #ffffff;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #1b1b1a; --panel: #242423; --fg: #e8e8e4; --muted: #a3a39c;
+      --line: #3a3a37; --accent: #6fb48a; --accent-fg: #10140f; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #1b1b1a; --panel: #242423; --fg: #e8e8e4; --muted: #a3a39c;
+    --line: #3a3a37; --accent: #6fb48a; --accent-fg: #10140f; color-scheme: dark;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .page {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding-block: 24px 40px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  p { margin: 0; }
+  .intro { color: var(--muted); max-width: 65ch; }
+
+  .controls {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    align-items: flex-end;
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label, .check label { font-size: 13px; color: var(--muted); }
+  .check { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; }
+  .check label { color: var(--fg); font-size: 15px; }
+  input[type="number"] {
+    width: 90px; padding: 6px 8px; font: inherit;
+    border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  }
+  input[type="file"] { font: inherit; max-width: 100%; }
+  button {
+    font: inherit; padding: 7px 18px; cursor: pointer;
+    background: var(--accent); color: var(--accent-fg);
+    border: 1px solid var(--accent);
+  }
+  button:disabled { opacity: 0.6; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .status { font-size: 13px; color: var(--muted); }
+
+  .images {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .images figure { margin: 0; min-width: 0; }
+  .images canvas {
+    width: 100%; height: auto; display: block;
+    border: 1px solid var(--line); background: var(--panel);
+    image-rendering: pixelated;
+  }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .results {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .box { background: var(--panel); border: 1px solid var(--line); padding: 16px; min-width: 0; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+  td:last-child { text-align: right; font-family: var(--mono); font-size: 14px; }
+  .palette { display: flex; flex-wrap: wrap; gap: 2px; }
+  .swatch { width: 22px; height: 22px; border: 1px solid var(--line); }
+  .note { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header>
+    <h1>Median Cut Demo</h1>
+    <p class="intro">Upload a photo, choose the number of colors K, and turn Floyd–Steinberg dithering on or off.
+      The page runs the same steps as our notebook: 15-bit histogram, median cut (widest axis, radix sort, weighted median),
+      nearest color mapping and dithering. Everything runs in your browser; the photo is not uploaded anywhere.</p>
+  </header>
+
+  <section class="controls" aria-label="Settings">
+    <div class="field">
+      <label for="file">Photo</label>
+      <input type="file" id="file" accept="image/*">
+    </div>
+    <div class="field">
+      <label for="k">Number of colors K (2–256)</label>
+      <input type="number" id="k" min="2" max="256" value="16">
+    </div>
+    <div class="check">
+      <input type="checkbox" id="dither">
+      <label for="dither">Floyd–Steinberg dithering</label>
+    </div>
+    <button id="run" type="button">Run</button>
+    <span class="status" id="status"></span>
+  </section>
+
+  <section class="images">
+    <figure>
+      <canvas id="original"></canvas>
+      <figcaption id="original-caption">Original</figcaption>
+    </figure>
+    <figure>
+      <canvas id="result"></canvas>
+      <figcaption id="result-caption">Result</figcaption>
+    </figure>
+  </section>
+
+  <section class="results">
+    <div class="box">
+      <h2>Numbers</h2>
+      <table>
+        <tbody>
+          <tr><td>Image size</td><td id="r-size">–</td></tr>
+          <tr><td>Pixels N</td><td id="r-n">–</td></tr>
+          <tr><td>Unique 15-bit colors M</td><td id="r-m">–</td></tr>
+          <tr><td>Palette size K</td><td id="r-k">–</td></tr>
+          <tr><td>MSE</td><td id="r-mse">–</td></tr>
+          <tr><td>PSNR</td><td id="r-psnr">–</td></tr>
+          <tr><td>Time</td><td id="r-time">–</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="box">
+      <h2>Palette</h2>
+      <div class="palette" id="palette"></div>
+      <p class="note" style="margin-top:8px">Each square is one box of the median cut: the pixel-weighted average color of the box.</p>
+    </div>
+  </section>
+
+  <p class="note">The sample image is a smooth color surface like Fig. 14 of Heckbert (1982). Large photos are scaled so the longer side is at most 800 pixels.</p>
+</div>
+
+<script>
+// ---------- Task 2: 15-bit quantization and histogram ----------
+function histogram15(data) {
+  const hist = new Uint32Array(32768);
+  for (let i = 0; i < data.length; i += 4) {
+    const index = ((data[i] >> 3) << 10) | ((data[i + 1] >> 3) << 5) | (data[i + 2] >> 3);
+    hist[index]++;
+  }
+  const colors = [], counts = [];
+  for (let index = 0; index < 32768; index++) {
+    if (hist[index] > 0) {
+      colors.push([(index >> 10) & 31, (index >> 5) & 31, index & 31]);
+      counts.push(hist[index]);
+    }
+  }
+  return { colors, counts };
+}
+
+// ---------- Task 3: widest axis ----------
+function findSplitAxis(colors) {
+  const min = [31, 31, 31], max = [0, 0, 0];
+  for (const c of colors) {
+    for (let a = 0; a < 3; a++) {
+      if (c[a] < min[a]) min[a] = c[a];
+      if (c[a] > max[a]) max[a] = c[a];
+    }
+  }
+  let axis = 0;
+  for (let a = 1; a < 3; a++) {
+    if (max[a] - min[a] > max[axis] - min[axis]) axis = a;
+  }
+  return axis;
+}
+
+// ---------- Task 4: radix list sort and weighted median split ----------
+function splitBox(colors, counts, axis) {
+  // radix list sort: one bucket for each value 0-31
+  const buckets = Array.from({ length: 32 }, () => []);
+  colors.forEach((c, i) => buckets[c[axis]].push(i));
+  const order = buckets.flat();
+  const sortedColors = order.map(i => colors[i]);
+  const sortedCounts = order.map(i => counts[i]);
+
+  // add up pixels until we reach half of the total
+  const half = sortedCounts.reduce((s, x) => s + x, 0) / 2;
+  let seen = 0, cut = 0;
+  while (seen < half) {
+    seen += sortedCounts[cut];
+    cut++;
+  }
+  // leave at least one color on each side
+  cut = Math.min(cut, sortedColors.length - 1);
+
+  return [
+    [sortedColors.slice(0, cut), sortedCounts.slice(0, cut)],
+    [sortedColors.slice(cut), sortedCounts.slice(cut)],
+  ];
+}
+
+// ---------- Task 5: box loop and final palette ----------
+function runMedianCut(colors, counts, k) {
+  const boxes = [[colors, counts]];   // used as a FIFO queue
+  while (boxes.length < k) {
+    const [c, n] = boxes.shift();
+    if (c.length <= 1) {
+      boxes.push([c, n]);
+      if (boxes.every(b => b[0].length <= 1)) break;
+      continue;
+    }
+    const [left, right] = splitBox(c, n, findSplitAxis(c));
+    boxes.push(left, right);
+  }
+  // pixel-weighted average of each box, then back to 8 bits (center of each bin)
+  return boxes.map(([c, n]) => {
+    let total = 0;
+    const sum = [0, 0, 0];
+    c.forEach((col, i) => {
+      total += n[i];
+      for (let a = 0; a < 3; a++) sum[a] += col[a] * n[i];
+    });
+    return sum.map(s => Math.round(s / total) * 8 + 4);
+  });
+}
+
+// ---------- Phase C: nearest palette color ----------
+function nearestIndex(r, g, b, palette) {
+  let best = 0, bestDist = Infinity;
+  for (let p = 0; p < palette.length; p++) {
+    const dr = r - palette[p][0], dg = g - palette[p][1], db = b - palette[p][2];
+    const d = dr * dr + dg * dg + db * db;
+    if (d < bestDist) { bestDist = d; best = p; }
+  }
+  return best;
+}
+
+function mapToPalette(data, palette) {
+  const out = new Uint8ClampedArray(data.length);
+  for (let i = 0; i < data.length; i += 4) {
+    const p = palette[nearestIndex(data[i], data[i + 1], data[i + 2], palette)];
+    out[i] = p[0]; out[i + 1] = p[1]; out[i + 2] = p[2]; out[i + 3] = 255;
+  }
+  return out;
+}
+
+// ---------- Phase D: Floyd–Steinberg dithering ----------
+function floydSteinberg(data, width, height, palette) {
+  const work = new Float32Array(width * height * 3);
+  for (let i = 0, j = 0; i < data.length; i += 4, j += 3) {
+    work[j] = data[i]; work[j + 1] = data[i + 1]; work[j + 2] = data[i + 2];
+  }
+  const out = new Uint8ClampedArray(data.length);
+  const spread = (x, y, err, w) => {
+    if (x < 0 || x >= width || y >= height) return;
+    const j = (y * width + x) * 3;
+    for (let a = 0; a < 3; a++) work[j + a] += err[a] * w;
+  };
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const j = (y * width + x) * 3;
+      const old = [0, 1, 2].map(a => Math.min(255, Math.max(0, work[j + a])));
+      const p = palette[nearestIndex(old[0], old[1], old[2], palette)];
+      const err = [old[0] - p[0], old[1] - p[1], old[2] - p[2]];
+      const o = (y * width + x) * 4;
+      out[o] = p[0]; out[o + 1] = p[1]; out[o + 2] = p[2]; out[o + 3] = 255;
+      spread(x + 1, y, err, 7 / 16);
+      spread(x - 1, y + 1, err, 3 / 16);
+      spread(x, y + 1, err, 5 / 16);
+      spread(x + 1, y + 1, err, 1 / 16);
+    }
+  }
+  return out;
+}
+
+// ---------- metrics ----------
+function mse(a, b) {
+  let sum = 0, n = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    for (let c = 0; c < 3; c++) { const d = a[i + c] - b[i + c]; sum += d * d; }
+    n += 3;
+  }
+  return sum / n;
+}
+const psnr = m => m === 0 ? Infinity : 10 * Math.log10(255 * 255 / m);
+
+// ---------- page ----------
+const originalCanvas = document.getElementById("original");
+const resultCanvas = document.getElementById("result");
+const statusEl = document.getElementById("status");
+const runButton = document.getElementById("run");
+let imageData = null;
+const MAX_SIDE = 800;
+
+function setImage(source, w, h) {
+  const scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+  const width = Math.round(w * scale), height = Math.round(h * scale);
+  originalCanvas.width = width; originalCanvas.height = height;
+  const ctx = originalCanvas.getContext("2d");
+  ctx.drawImage(source, 0, 0, width, height);
+  imageData = ctx.getImageData(0, 0, width, height);
+}
+
+function makeSampleSurface() {
+  // all hues from left to right, white at the top, full colors in the middle, black at the bottom
+  const width = 384, height = 256;
+  const c = document.createElement("canvas");
+  c.width = width; c.height = height;
+  const ctx = c.getContext("2d");
+  const img = ctx.createImageData(width, height);
+  for (let y = 0; y < height; y++) {
+    const t = y / (height - 1);
+    const s = Math.min(1, 2 * t), v = Math.min(1, 2 - 2 * t);
+    for (let x = 0; x < width; x++) {
+      const h = x / (width - 1) * 6;
+      const i = Math.floor(h) % 6, f = h - Math.floor(h);
+      const p = v * (1 - s), q = v * (1 - s * f), u = v * (1 - s * (1 - f));
+      const rgb = [[v, u, p], [q, v, p], [p, v, u], [p, q, v], [u, p, v], [v, p, q]][i];
+      const o = (y * width + x) * 4;
+      img.data[o] = Math.round(rgb[0] * 255);
+      img.data[o + 1] = Math.round(rgb[1] * 255);
+      img.data[o + 2] = Math.round(rgb[2] * 255);
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+function run() {
+  if (!imageData) return;
+  let k = parseInt(document.getElementById("k").value, 10);
+  if (!(k >= 2 && k <= 256)) {
+    statusEl.textContent = "K must be a whole number between 2 and 256.";
+    return;
+  }
+  const dither = document.getElementById("dither").checked;
+  runButton.disabled = true;
+  statusEl.textContent = "Working…";
+
+  // let the browser show "Working…" before the heavy loop starts
+  setTimeout(() => {
+    const { width, height, data } = imageData;
+    const start = performance.now();
+    const { colors, counts } = histogram15(data);
+    const palette = runMedianCut(colors, counts, k);
+    const out = dither ? floydSteinberg(data, width, height, palette) : mapToPalette(data, palette);
+    const time = performance.now() - start;
+
+    resultCanvas.width = width; resultCanvas.height = height;
+    resultCanvas.getContext("2d").putImageData(new ImageData(out, width, height), 0, 0);
+
+    const m = mse(data, out);
+    document.getElementById("r-size").textContent = `${width} × ${height}`;
+    document.getElementById("r-n").textContent = (width * height).toLocaleString("en-US");
+    document.getElementById("r-m").textContent = colors.length.toLocaleString("en-US");
+    document.getElementById("r-k").textContent = palette.length;
+    document.getElementById("r-mse").textContent = m.toFixed(2);
+    document.getElementById("r-psnr").textContent = isFinite(psnr(m)) ? psnr(m).toFixed(2) + " dB" : "∞";
+    document.getElementById("r-time").textContent = time < 1000 ? time.toFixed(0) + " ms" : (time / 1000).toFixed(2) + " s";
+    document.getElementById("result-caption").textContent =
+      `Median cut, K = ${k}` + (dither ? ", with dithering" : ", no dithering");
+
+    const pal = document.getElementById("palette");
+    pal.innerHTML = "";
+    palette.forEach(p => {
+      const s = document.createElement("div");
+      s.className = "swatch";
+      s.style.background = `rgb(${p[0]}, ${p[1]}, ${p[2]})`;
+      s.title = `rgb(${p[0]}, ${p[1]}, ${p[2]})`;
+      pal.appendChild(s);
+    });
+    if (palette.length < k) {
+      statusEl.textContent = `Done. The image has fewer colors than K, so the palette has ${palette.length} colors.`;
+    } else {
+      statusEl.textContent = "Done.";
+    }
+    runButton.disabled = false;
+  }, 30);
+}
+
+document.getElementById("file").addEventListener("change", e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    setImage(img, img.naturalWidth, img.naturalHeight);
+    document.getElementById("original-caption").textContent = "Original: " + file.name;
+    URL.revokeObjectURL(url);
+    run();
+  };
+  img.onerror = () => { statusEl.textContent = "This file could not be read as an image. Try a JPG or PNG."; };
+  img.src = url;
+});
+runButton.addEventListener("click", run);
+
+// start with the sample surface so the page shows a result right away
+const sample = makeSampleSurface();
+setImage(sample, sample.width, sample.height);
+document.getElementById("original-caption").textContent = "Original: sample color surface (like Fig. 14)";
+run();
+</script>
+
+</body>
+</html>
